@@ -1,0 +1,469 @@
+.radio {
+  min-height: 100vh;
+  padding-top: 72px;
+  display: flex;
+  flex-direction: column;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-size: 24px;
+  color: var(--text-secondary);
+}
+
+.backBtn {
+  position: fixed;
+  top: 88px;
+  left: 24px;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  z-index: 50;
+  transition: var(--transition);
+}
+
+.backBtn:hover {
+  background: var(--surface-elevated);
+  transform: translateX(-4px);
+}
+
+.mainContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px 24px 100px;
+  max-width: 900px;
+}
+
+.header {
+  margin-bottom: 40px;
+}
+
+.stationInfo {
+  margin-bottom: 16px;
+}
+
+.stationGenre {
+  display: inline-block;
+  padding: 4px 12px;
+  background: rgba(255, 51, 102, 0.2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.stationName {
+  font-size: 48px;
+  margin-bottom: 8px;
+}
+
+.stationDesc {
+  font-size: 18px;
+  color: var(--text-secondary);
+}
+
+.listeners {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.listenerIcon {
+  font-size: 20px;
+}
+
+.playerSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.artwork {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.artworkPlaceholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+}
+
+.waveform {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  height: 40px;
+  align-items: flex-end;
+}
+
+.bar {
+  width: 6px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 3px;
+}
+
+.bar.playing {
+  animation: wave 0.8s ease-in-out infinite;
+}
+
+.trackDetails {
+  text-align: center;
+}
+
+.trackTitle {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.trackArtist {
+  font-size: 20px;
+  color: var(--secondary);
+  margin-bottom: 24px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-secondary);
+  min-width: 40px;
+}
+
+.progressBar {
+  flex: 1;
+  height: 4px;
+  background: var(--surface);
+  border-radius: 2px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  border-radius: 2px;
+  transition: width 0.1s linear;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.controlBtn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  transition: var(--transition);
+  position: relative;
+}
+
+.controlBtn:hover {
+  background: var(--surface-elevated);
+  transform: scale(1.1);
+}
+
+.controlBtn.active {
+  background: rgba(255, 51, 102, 0.2);
+}
+
+.controlBtn.playBtn {
+  width: 80px;
+  height: 80px;
+  background: var(--primary);
+  font-size: 36px;
+  box-shadow: 0 0 30px rgba(255, 51, 102, 0.4);
+}
+
+.controlBtn.playBtn:hover {
+  background: var(--primary);
+  box-shadow: 0 0 50px rgba(255, 51, 102, 0.6);
+}
+
+.count {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 12px;
+  background: var(--surface-elevated);
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+.volumeControl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+}
+
+.volumeSlider {
+  width: 150px;
+  height: 4px;
+  -webkit-appearance: none;
+  background: var(--surface);
+  border-radius: 2px;
+  outline: none;
+}
+
+.volumeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--secondary);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.volumeSlider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.actionBtn {
+  padding: 14px 28px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  font-size: 16px;
+  transition: var(--transition);
+}
+
+.actionBtn:hover,
+.actionBtn.active {
+  background: var(--surface-elevated);
+  color: var(--primary);
+}
+
+.requestSection {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+}
+
+.requestInput {
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 16px;
+}
+
+.searchResults {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  z-index: 10;
+  max-height: 300px;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.searchResult {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  width: 100%;
+  text-align: left;
+  transition: var(--transition);
+}
+
+.searchResult:hover {
+  background: var(--surface-elevated);
+}
+
+.searchResult img {
+  width: 80px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.resultTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.resultArtist {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.chatPanel {
+  position: fixed;
+  right: 0;
+  top: 72px;
+  bottom: 0;
+  width: 380px;
+  background: var(--surface);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 100;
+}
+
+.queuePanel {
+  position: fixed;
+  right: 0;
+  top: 72px;
+  bottom: 0;
+  width: 380px;
+  background: var(--surface);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 100;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.queuePanel h3 {
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+
+.emptyQueue {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 40px 0;
+}
+
+.queueList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.queueItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+}
+
+.queueIndex {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-secondary);
+  width: 24px;
+}
+
+.queueItem img {
+  width: 50px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.queueInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.queueInfo p {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queueInfo p:first-child {
+  font-weight: 500;
+}
+
+.queueInfo p:last-child {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1200px) {
+  .chatPanel,
+  .queuePanel {
+    width: 320px;
+  }
+}
+
+@media (max-width: 900px) {
+  .mainContent {
+    padding: 24px 16px;
+    padding-top: 80px;
+  }
+  
+  .backBtn {
+    top: 80px;
+    left: 16px;
+  }
+  
+  .stationName {
+    font-size: 32px;
+  }
+  
+  .artwork {
+    width: 240px;
+    height: 240px;
+  }
+  
+  .trackTitle {
+    font-size: 24px;
+  }
+  
+  .chatPanel,
+  .queuePanel {
+    width: 100%;
+    top: auto;
+    bottom: 0;
+    height: 50vh;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}

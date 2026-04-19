@@ -1,0 +1,118 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.header h3 {
+  font-size: 18px;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.status.online {
+  color: var(--success);
+}
+
+.emojis {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-x: auto;
+}
+
+.emojiBtn {
+  font-size: 20px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+
+.emojiBtn:hover {
+  background: var(--surface-elevated);
+  transform: scale(1.2);
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  animation: slideUp 0.3s ease-out;
+}
+
+.message.system {
+  text-align: center;
+}
+
+.message.system .content {
+  color: var(--secondary);
+  font-style: italic;
+}
+
+.messageHeader {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.username {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--primary);
+}
+
+.time {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.content {
+  font-size: 14px;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.inputArea {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.input {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+}
+
+.sendBtn {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  font-size: 18px;
+  transition: var(--transition);
+}
+
+.sendBtn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 20px rgba(255, 51, 102, 0.4);
+}
