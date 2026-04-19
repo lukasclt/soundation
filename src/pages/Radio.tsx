@@ -1,12 +1,39 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Howl } from 'howler';
 import { useRadioStore } from '../stores/radioStore';
 import { aiDJ } from '../lib/dj';
-import { getAudioStream, createTrack, searchYouTube } from '../lib/youtube';
+import { createTrack, searchYouTube } from '../lib/youtube';
 import { Chat } from '../components/Chat';
 import type { Station } from '../types';
 import styles from './Radio.module.css';
+
+declare global {
+  interface Window {
+    YT: {
+      Player: new (elementId: string, config: any) => YT.Player;
+      PlayerState: {
+        PLAYING: number;
+        PAUSED: number;
+        ENDED: number;
+      };
+    };
+  }
+}
+
+declare namespace YT {
+  class Player {
+    constructor(elementId: string, config: any);
+    loadVideoById(videoId: string): void;
+    playVideo(): void;
+    pauseVideo(): void;
+    stopVideo(): void;
+    setVolume(volume: number): void;
+    getPlayerState(): number;
+    getDuration(): number;
+    getCurrentTime(): number;
+    destroy(): void;
+  }
+}
 
 const DEMO_STATIONS: Record<string, Station> = {
   '1': {
@@ -74,33 +101,38 @@ const DEMO_STATIONS: Record<string, Station> = {
 export function Radio() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const audioRef = useRef<Howl | null>(null);
-  const progressInterval = useRef<number | null>(null);
+  const playerRef = useRef<YT.Player | null>(null);
   
   const [station, setStation] = useState<Station | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [currentVideoId, setCurrentVideoId] = useState<string | null>(null);
+  const [isPlayerReady, setIsPlayerReady] = useState(false);
   const [showChat, setShowChat] = useState(true);
   const [showQueue, setShowQueue] = useState(false);
   const [requestQuery, setRequestQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<YouTubeSearchResult[]>([]);
   const [liked, setLiked] = useState(false);
   const [disliked, setDisliked] = useState(false);
   const [likes, setLikes] = useState(0);
   const [dislikes, setDislikes] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
   
   const { 
     currentTrack, 
-    isPlaying, 
     volume, 
     queue,
     setCurrentTrack, 
-    setIsPlaying, 
     addToQueue,
     setIsLoading,
     setVolume,
   } = useRadioStore();
-  
+
+  interface YouTubeSearchResult {
+    videoId: string;
+    title: string;
+    authorName: string;
+    thumbnail: string;
+  }
+
   const playNextTrack = useCallback(async () => {
     setIsLoading(true);
     
@@ -115,61 +147,26 @@ export function Radio() {
       
       if (results.length > 0) {
         const result = results[0];
-        const audio = await getAudioStream(result.videoId);
         
-        if (audio) {
-          const track = createTrack(
-            result.videoId,
-            result.title,
-            result.authorName,
-            result.thumbnail,
-            audio.duration
-          );
-          track.station_id = id || '';
-          
-          setCurrentTrack(track);
-          setLikes(track.likes);
-          setDislikes(track.dislikes);
-          setLiked(false);
-          setDisliked(false);
-          
-          if (audioRef.current) {
-            audioRef.current.unload();
-          }
-          
-          audioRef.current = new Howl({
-            src: [audio.audioUrl],
-            html5: true,
-            volume: volume,
-            onload: () => {
-              setDuration(audioRef.current?.duration() || 0);
-            },
-            onend: () => {
-              playNextTrack();
-            },
-            onplay: () => {
-              setIsPlaying(true);
-              setProgress(0);
-              progressInterval.current = window.setInterval(() => {
-                setProgress(audioRef.current?.seek() || 0);
-              }, 1000);
-              aiDJ.announceTrack(track.title, track.artist);
-            },
-            onpause: () => {
-              setIsPlaying(false);
-              if (progressInterval.current) {
-                clearInterval(progressInterval.current);
-              }
-            },
-            onstop: () => {
-              setIsPlaying(false);
-              if (progressInterval.current) {
-                clearInterval(progressInterval.current);
-              }
-            },
-          });
-          
-          audioRef.current.play();
+        const track = createTrack(
+          result.videoId,
+          result.title,
+          result.authorName,
+          result.thumbnail,
+          0
+        );
+        track.station_id = id || '';
+        
+        setCurrentTrack(track);
+        setLikes(track.likes);
+        setDislikes(track.dislikes);
+        setLiked(false);
+        setDisliked(false);
+        setCurrentVideoId(result.videoId);
+        
+        if (playerRef.current && isPlayerReady) {
+          playerRef.current.loadVideoById(result.videoId);
+          setIsPlaying(true);
         }
       }
     } catch (e) {
@@ -177,54 +174,101 @@ export function Radio() {
     }
     
     setIsLoading(false);
-  }, [currentTrack, station?.genre, queue.length, id, setCurrentTrack, setIsLoading, setIsPlaying, volume]);
-  
+  }, [currentTrack, station?.genre, queue.length, id, setCurrentTrack, setIsLoading, isPlayerReady]);
+
   useEffect(() => {
     if (id && DEMO_STATIONS[id]) {
       setStation(DEMO_STATIONS[id]);
-    } else {
+    } else if (!id) {
       navigate('/');
     }
   }, [id, navigate]);
-  
+
   useEffect(() => {
-    if (!currentTrack && station) {
-      playNextTrack();
-    }
+    const loadYouTubeAPI = () => {
+      if ((window as any).YT) {
+        onYouTubeAPIReady();
+        return;
+      }
+      
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      const firstScriptTag = document.getElementsByTagName('script')[0];
+      firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+      
+      (window as any).onYouTubeAPIReady = onYouTubeAPIReady;
+    };
+    
+    const onYouTubeAPIReady = () => {
+      playerRef.current = new (window as any).YT.Player('youtube-player', {
+        height: '0',
+        width: '0',
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          modestbranding: 1,
+          rel: 0,
+          showinfo: 0,
+          loop: 1,
+          playlist: '',
+        },
+        events: {
+          onReady: () => {
+            setIsPlayerReady(true);
+          },
+          onStateChange: (event: any) => {
+            if (event.data === (window as any).YT.PlayerState.PLAYING) {
+              setIsPlaying(true);
+            } else if (event.data === (window as any).YT.PlayerState.PAUSED) {
+              setIsPlaying(false);
+            } else if (event.data === (window as any).YT.PlayerState.ENDED) {
+              playNextTrack();
+            }
+          },
+        },
+      });
+    };
+    
+    loadYouTubeAPI();
     
     return () => {
-      if (progressInterval.current) {
-        clearInterval(progressInterval.current);
-      }
-      if (audioRef.current) {
-        audioRef.current.unload();
+      if (playerRef.current) {
+        playerRef.current.destroy();
       }
     };
-  }, [station]);
-  
+  }, []);
+
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume(volume);
+    if (isPlayerReady && station && !currentVideoId) {
+      playNextTrack();
     }
-  }, [volume]);
-  
+  }, [isPlayerReady, station, currentVideoId, playNextTrack]);
+
+  useEffect(() => {
+    if (playerRef.current && isPlayerReady) {
+      playerRef.current.setVolume(volume * 100);
+    }
+  }, [volume, isPlayerReady]);
+
   const handlePlayPause = () => {
-    if (!audioRef.current) return;
+    if (!playerRef.current || !isPlayerReady) return;
     
-    if (isPlaying) {
-      audioRef.current.pause();
+    const state = playerRef.current.getPlayerState();
+    if (state === (window as any).YT.PlayerState.PLAYING) {
+      playerRef.current.pauseVideo();
+      setIsPlaying(false);
     } else {
-      audioRef.current.play();
+      playerRef.current.playVideo();
+      setIsPlaying(true);
     }
   };
-  
+
   const handleSkip = () => {
-    if (audioRef.current) {
-      audioRef.current.stop();
-    }
     playNextTrack();
   };
-  
+
   const handleLike = () => {
     if (!liked) {
       setLiked(true);
@@ -238,7 +282,7 @@ export function Radio() {
       setLikes(prev => prev - 1);
     }
   };
-  
+
   const handleDislike = () => {
     if (!disliked) {
       setDisliked(true);
@@ -252,15 +296,14 @@ export function Radio() {
       setDislikes(prev => prev - 1);
     }
   };
-  
+
   const handleSearch = async () => {
     if (!requestQuery.trim()) return;
-    
     const results = await searchYouTube(requestQuery);
     setSearchResults(results);
   };
-  
-  const handleRequest = (result: any) => {
+
+  const handleRequest = (result: YouTubeSearchResult) => {
     const track = createTrack(
       result.videoId,
       result.title,
@@ -273,23 +316,19 @@ export function Radio() {
     setRequestQuery('');
     setSearchResults([]);
   };
-  
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-  
+
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setVolume(parseFloat(e.target.value));
   };
-  
+
   if (!station) {
     return <div className={styles.loading}>Carregando...</div>;
   }
-  
+
   return (
     <div className={styles.radio}>
+      <div id="youtube-player" style={{ display: 'none' }}></div>
+      
       <button className={styles.backBtn} onClick={() => navigate('/')}>
         ← Voltar
       </button>
@@ -306,7 +345,7 @@ export function Radio() {
           
           <div className={styles.listeners}>
             <span className={styles.listenerIcon}>👤</span>
-            <span>{station.listener_count} ouvintes在线</span>
+            <span>{station.listener_count} ouvintes online</span>
           </div>
         </div>
         
@@ -331,17 +370,6 @@ export function Radio() {
           <div className={styles.trackDetails}>
             <h2 className={styles.trackTitle}>{currentTrack?.title || 'Carregando...'}</h2>
             <p className={styles.trackArtist}>{currentTrack?.artist || 'Aguarde'}</p>
-            
-            <div className={styles.progress}>
-              <span className={styles.time}>{formatTime(progress)}</span>
-              <div className={styles.progressBar}>
-                <div 
-                  className={styles.progressFill} 
-                  style={{ width: duration ? `${(progress / duration) * 100}%` : '0%' }}
-                />
-              </div>
-              <span className={styles.time}>{formatTime(duration)}</span>
-            </div>
           </div>
           
           <div className={styles.controls}>

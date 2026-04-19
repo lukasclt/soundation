@@ -1,5 +1,3 @@
-import ytdl from 'ytdl-core';
-
 export interface YouTubeSearchResult {
   videoId: string;
   title: string;
@@ -38,7 +36,7 @@ const SAMPLE_VIDEOS: Record<string, YouTubeSearchResult[]> = {
     { videoId: '9dlB6bu0A9Y', title: 'Tom Jobim - Águas de Março', authorName: 'Tom Jobim', thumbnail: 'https://i.ytimg.com/vi/9dlB6bu0A9Y/mqdefault.jpg', duration: '3:52' },
   ],
   hiphop: [
-    { videoId: 'vf1psSig6Xg', title: 'Drake - God\'s Plan', authorName: 'Drake', thumbnail: 'https://i.ytimg.com/vi/vf1psSig6Xg/mqdefault.jpg', duration: '5:57' },
+    { videoId: 'vf1psSig6Xg', title: "Drake - God's Plan", authorName: 'Drake', thumbnail: 'https://i.ytimg.com/vi/vf1psSig6Xg/mqdefault.jpg', duration: '5:57' },
     { videoId: 'YQHsXMglC9A', title: 'Adele - Hello', authorName: 'Adele', thumbnail: 'https://i.ytimg.com/vi/YQHsXMglC9A/mqdefault.jpg', duration: '6:07' },
   ],
   default: [
@@ -49,62 +47,15 @@ const SAMPLE_VIDEOS: Record<string, YouTubeSearchResult[]> = {
 };
 
 export async function searchYouTube(query: string): Promise<YouTubeSearchResult[]> {
-  try {
-    const searchTerm = query.toLowerCase();
-    
-    for (const [key, videos] of Object.entries(SAMPLE_VIDEOS)) {
-      if (searchTerm.includes(key)) {
-        return videos;
-      }
+  const searchTerm = query.toLowerCase();
+  
+  for (const [key, videos] of Object.entries(SAMPLE_VIDEOS)) {
+    if (searchTerm.includes(key)) {
+      return [...videos].sort(() => Math.random() - 0.5);
     }
-    
-    const results = await ytdl.getBasicInfo(`ytsearch3:${query}`);
-    if (results.videoDetails) {
-      return [{
-        videoId: results.videoDetails.videoId,
-        title: results.videoDetails.title,
-        authorName: results.videoDetails.author?.name || 'Unknown',
-        thumbnail: results.videoDetails.thumbnails?.[0]?.url || '',
-        duration: results.videoDetails.lengthSeconds ? formatDuration(parseInt(results.videoDetails.lengthSeconds)) : '0:00',
-      }];
-    }
-  } catch (e) {
-    console.error('YouTube search error:', e);
   }
   
-  return SAMPLE_VIDEOS.default;
-}
-
-export interface AudioStreamResult {
-  audioUrl: string;
-  title: string;
-  authorName: string;
-  thumbnail: string;
-  duration: number;
-}
-
-export async function getAudioStream(youtubeId: string): Promise<AudioStreamResult | null> {
-  try {
-    const info = await ytdl.getInfo(youtubeId);
-    const audioFormats = ytdl.filterFormats(info.formats, 'audioonly');
-    
-    if (audioFormats.length === 0) {
-      console.error('No audio format found');
-      return null;
-    }
-
-    const format = audioFormats[0];
-    return {
-      audioUrl: format.url,
-      title: info.videoDetails.title,
-      authorName: info.videoDetails.author?.name || 'Unknown',
-      thumbnail: info.videoDetails.thumbnails?.[0]?.url || '',
-      duration: parseInt(info.videoDetails.lengthSeconds) || 0,
-    };
-  } catch (e) {
-    console.error('YouTube audio error:', e);
-    return null;
-  }
+  return [...SAMPLE_VIDEOS.default].sort(() => Math.random() - 0.5);
 }
 
 export function createTrack(youtubeId: string, title: string, artist: string, thumbnail: string, duration: number) {
@@ -120,12 +71,6 @@ export function createTrack(youtubeId: string, title: string, artist: string, th
     likes: 0,
     dislikes: 0,
   };
-}
-
-function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export function getRandomTrackFromGenre(genres: string[]): YouTubeSearchResult {
